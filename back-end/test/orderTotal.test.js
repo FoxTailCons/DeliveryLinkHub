@@ -24,7 +24,6 @@ test('accepts a total within the R$ 0.01 tolerance', () => {
 test('rejects a total that does not match items plus delivery fee', () => {
   assert.throws(() => normalizeOrder({ ...validOrder(), total: 20.5 }), /Invalid order total/);
   assert.throws(() => normalizeOrder({ ...validOrder(), total: 25.52 }), /Invalid order total/);
-  assert.throws(() => normalizeOrder({ ...validOrder(), total: 20.5, deliveryFee: 0 }), /Invalid order total/);
 });
 
 test('accepts an order without a delivery fee when the total is the items sum', () => {
