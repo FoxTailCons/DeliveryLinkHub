@@ -1,0 +1,38 @@
+# Render Blueprint — DeliveryLinkHub
+#
+# Segredos (MONGODB_URI, JWT_SECRET, HUB_ADMIN_EMAIL, HUB_ADMIN_PASSWORD)
+# NAO vao neste ficheiro: define-os no painel do Render (sync: false)
+# depois de ligar o repositorio. Ajusta os URLs de CORS_ORIGIN e
+# VITE_API_URL para os URLs reais dos servicos criados no Render.
+services:
+  - type: web
+    name: deliverylinkhub-api
+    runtime: node
+    plan: free
+    rootDir: back-end
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: HUB_ADMIN_EMAIL
+        sync: false
+      - key: HUB_ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        value: https://deliverylinkhub-web.onrender.com
+  - type: web
+    name: deliverylinkhub-web
+    runtime: static
+    plan: free
+    rootDir: front-end
+    buildCommand: npm install && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: https://deliverylinkhub-api.onrender.com/api
