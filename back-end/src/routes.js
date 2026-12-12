@@ -9,6 +9,7 @@ const Order = require('./models/Order');
 const Tenant = require('./models/Tenant');
 const User = require('./models/User');
 const { normalizeOrder } = require('./orderContract');
+const { parseOrderQuery, buildOrderFilter } = require('./orderQuery');
 const { createRouteLimit } = require('./routeLimits');
 
 const router = express.Router();
@@ -209,8 +210,13 @@ router.delete('/platform/integration-credentials/:id', ...platformAdmin, route(a
 }));
 
 router.get('/tenant/orders', ...tenantAdmin, route(async (req, res) => {
-  const orders = await Order.find({ tenantId: req.user.tenantId }).select('-requestDigest').sort({ createdAt: -1 }).limit(200).lean();
-  res.json({ orders });
+  const parsed = parseOrderQuery(req.query);
+  const filter = buildOrderFilter(req.user.tenantId, parsed);
+  const [orders, total] = await Promise.all([
+    Order.find(filter).select('-requestDigest').sort({ createdAt: -1 }).skip(parsed.skip).limit(parsed.limit).lean(),
+    Order.countDocuments(filter),
+  ]);
+  res.json({ orders, page: parsed.page, limit: parsed.limit, total, totalPages: Math.ceil(total / parsed.limit) });
 }));
 router.post('/tenant/orders', ...tenantAdmin, route(async (req, res) => {
   const result = await createOrder(req.user.tenantId, req.body);

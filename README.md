@@ -1,31 +1,69 @@
 # DeliveryLinkHub
 
-DeliveryLinkHub is an independent delivery-management service. It has its own MongoDB database, users, sessions, tenants, couriers and orders. It does not import or synchronize data from another point-of-sale application.
+O DeliveryLinkHub é um serviço independente de gestão de entregas. Tem base de dados MongoDB própria, com utilizadores, sessões, comércios (tenants), entregadores e pedidos. Não importa nem sincroniza dados de outro PDV: recebe pedidos pela API de integração ou por criação manual.
 
-## Requirements and setup
+## Requisitos
 
-- Node.js 20 or newer
-- MongoDB 6 or newer
+- Node.js 20 ou superior
+- MongoDB 6 ou superior
 
-Copy `.env.example` to `.env` and set unique values for `MONGODB_URI`, `JWT_SECRET`, `HUB_ADMIN_EMAIL`, and `HUB_ADMIN_PASSWORD`. Keep `.env` private; it is excluded from Git. Install dependencies with `npm install`, `npm --prefix back-end install`, and `npm --prefix front-end install`.
+## Configuração local
 
-Run the API and web app with `npm run dev`. The API listens on `PORT` and the Vite app on port 5173. Build the web app with `npm run build`; run API tests with `npm test`.
+Copia `.env.example` para `.env` e define valores únicos para `MONGODB_URI`, `JWT_SECRET`, `HUB_ADMIN_EMAIL` e `HUB_ADMIN_PASSWORD`. Mantém o `.env` privado: está excluído do Git. Instala as dependências com `npm install`, `npm --prefix back-end install` e `npm --prefix front-end install`.
 
-On first API startup, the service creates the platform administrator from `HUB_ADMIN_EMAIL` and `HUB_ADMIN_PASSWORD` only when there are no users. Later changes to those environment values do not reset an existing account.
+| Variável | Descrição |
+|---|---|
+| `PORT` | Porta da API (padrão: 5000) |
+| `MONGODB_URI` | Ligação ao MongoDB |
+| `JWT_SECRET` | Segredo do JWT, com pelo menos 32 bytes |
+| `HUB_ADMIN_EMAIL` | E-mail do administrador da plataforma, criado só no primeiro arranque sem utilizadores |
+| `HUB_ADMIN_PASSWORD` | Senha do administrador da plataforma |
+| `CORS_ORIGIN` | Origens permitidas, separadas por vírgula |
+| `VITE_API_URL` | URL da API usada pelo front-end |
 
-## Product boundary
+Corre a API e a aplicação web com `npm run dev`. A API escuta em `PORT` e a aplicação Vite na porta 5173. Compila a aplicação web com `npm run build` e corre os testes da API com `npm test`.
 
-The Hub is its own application and database. It has no credentials, endpoints, imports, or runtime dependencies from other products. Configure backups, TLS, allowed `CORS_ORIGIN`, and secret rotation before exposing it publicly.
+No primeiro arranque da API, o serviço cria o administrador da plataforma a partir de `HUB_ADMIN_EMAIL` e `HUB_ADMIN_PASSWORD` só quando não há utilizadores. Alterações posteriores a esses valores não repõem uma conta existente.
 
-## Main API
+## Regra do total do pedido
 
-- `POST /api/auth/login` — platform or commerce login with email/password.
-- `GET|POST /api/platform/tenants` — list or create a commerce and its initial administrator (platform administrator).
-- `POST /api/platform/tenants/:tenantId/integration-credentials` — issue a one-time displayed API key; only its SHA-256 digest is stored.
-- `GET|POST /api/tenant/orders` — list or create manual orders (commerce administrator).
-- `GET|POST /api/tenant/couriers` — list or register couriers (commerce administrator).
-- `POST /api/tenant/orders/:id/dispatch` — assign a courier within the authenticated commerce.
-- `POST /api/integrations/orders` — accept a generic third-party POS order using `x-hub-api-key`, a stable `externalReference`, customer, address, items, and amounts. Identical retries return the existing order; conflicting payloads return HTTP 409. Integration and public tracking routes are rate limited.
-- `GET /api/tracking/:token` — public delivery status; returns only customer-safe fields.
+O `total` de um pedido tem de ser igual à soma de `quantity * unitPrice` dos itens mais a `deliveryFee`, com tolerância de R$ 0,01. Um total diferente devolve HTTP 400. Isto vale para pedidos manuais e para pedidos recebidos pela integração.
 
-All integration credentials are scoped to a single commerce and can be revoked by the platform administrator. Do not send customer secrets or Hub credentials in URLs.
+## API principal
+
+- `POST /api/auth/login` — login de plataforma ou de comércio, com e-mail e senha.
+- `POST /api/courier/login` — login de entregador, com telefone e senha.
+- `GET|POST /api/platform/tenants` — listar ou criar um comércio e o seu administrador inicial (administrador da plataforma).
+- `POST /api/platform/tenants/:tenantId/integration-credentials` — emitir uma chave de API de uso único na exibição; só o resumo SHA-256 fica guardado.
+- `DELETE /api/platform/integration-credentials/:id` — revogar uma chave de integração.
+- `GET|POST /api/tenant/orders` — listar ou criar pedidos manuais (administrador do comércio). A listagem aceita `page` (padrão 1), `limit` (padrão 25, máximo 100), `status` (um dos estados válidos) e `search` (nome ou telefone do cliente) e devolve `{ orders, page, limit, total, totalPages }`.
+- `GET|POST /api/tenant/couriers` — listar ou registar entregadores (administrador do comércio).
+- `POST /api/tenant/orders/:id/dispatch` — atribuir um entregador dentro do comércio autenticado.
+- `POST /api/tenant/orders/:id/cancel` — cancelar um pedido em estado `pending` ou `ready`.
+- `GET /api/courier/orders` e `POST /api/courier/orders/:id/status` — pedidos do entregador e mudança de estado (`on_the_way`, `delivered`).
+- `POST /api/integrations/orders` — aceitar um pedido genérico de um PDV externo com `x-hub-api-key`, `externalReference` estável, cliente, morada, itens e valores. Retentativas idênticas devolvem o pedido existente; conteúdos em conflito devolvem HTTP 409. As rotas de integração e de rastreio público têm limite de requisições.
+- `GET /api/tracking/:token` — estado público da entrega; devolve só campos seguros para o cliente.
+
+Todas as credenciais de integração pertencem a um único comércio e podem ser revogadas pelo administrador da plataforma. Não envies segredos de clientes nem credenciais do Hub em URLs.
+
+## Deploy no Render
+
+O ficheiro `render.yaml` na raiz define dois serviços no plano gratuito: a API Node (`back-end`, `npm start`, com verificação em `/api/health`) e o site estático (`front-end`, `npm run build`, pasta `dist`).
+
+1. Cria uma base MongoDB (por exemplo, no MongoDB Atlas) e aponta `MONGODB_URI` para ela.
+2. No painel do Render, liga o repositório e aplica o Blueprint do `render.yaml`.
+3. Define no painel do Render os segredos `MONGODB_URI`, `JWT_SECRET`, `HUB_ADMIN_EMAIL` e `HUB_ADMIN_PASSWORD` — nunca os coloques no `render.yaml` nem no Git.
+4. Confere e ajusta `CORS_ORIGIN` (API) e `VITE_API_URL` (web) para os URLs reais dos serviços criados.
+5. Testa `GET /api/health` e faz login com o administrador criado no primeiro arranque.
+
+## Limites do MVP
+
+O que o Hub ainda não faz: pagamento online, mapa e localização em tempo real do entregador, notificações automáticas (WhatsApp, SMS ou e-mail), relatórios e aplicação nativa de entregador. Antes de expor em produção, configura cópias de segurança, TLS, o `CORS_ORIGIN` permitido e a rotação de segredos.
+
+## Testes
+
+Os testes da API usam `node --test` e não precisam de MongoDB: `npm --prefix back-end test`. Cobrem o contrato do pedido (incluindo a validação do total), as regras de paginação e busca e os limites de rota.
+
+## Licença
+
+MIT — ver `LICENSE`.

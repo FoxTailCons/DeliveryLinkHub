@@ -16,6 +16,13 @@ const normalizeOrder = body => {
     unitPrice: amount(item.unitPrice, 'item unit price'),
   }));
   if (items.some(item => item.quantity === 0)) throw fail('Item quantity must be positive.');
+  const total = amount(body.total, 'order total');
+  const deliveryFee = amount(body.deliveryFee, 'delivery fee');
+  const itemsTotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+  const expectedTotal = Math.round((itemsTotal + deliveryFee) * 100) / 100;
+  if (Math.abs(total - expectedTotal) > 0.01) {
+    throw fail(`Invalid order total. Expected ${expectedTotal.toFixed(2)} (items plus delivery fee).`);
+  }
   return {
     customer: {
       name: text(body.customer?.name, 'customer name', 160),
@@ -23,8 +30,8 @@ const normalizeOrder = body => {
       address: text(body.customer?.address, 'delivery address', 500),
     },
     items,
-    total: amount(body.total, 'order total'),
-    deliveryFee: amount(body.deliveryFee, 'delivery fee'),
+    total,
+    deliveryFee,
   };
 };
 

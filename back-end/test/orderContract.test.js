@@ -5,7 +5,7 @@ const { normalizeOrder } = require('../src/orderContract');
 const validOrder = () => ({
   customer: { name: ' Ana ', phone: ' 11999990000 ', address: ' Rua das Flores, 10 ' },
   items: [{ description: ' Café ', quantity: 2, unitPrice: 8 }],
-  total: 16,
+  total: 21,
   deliveryFee: 5,
 });
 
@@ -13,7 +13,7 @@ test('normalizes a generic POS order without requiring product-specific fields',
   assert.deepEqual(normalizeOrder(validOrder()), {
     customer: { name: 'Ana', phone: '11999990000', address: 'Rua das Flores, 10' },
     items: [{ description: 'Café', quantity: 2, unitPrice: 8 }],
-    total: 16,
+    total: 21,
     deliveryFee: 5,
   });
 });
