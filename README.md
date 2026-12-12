@@ -25,6 +25,18 @@ Corre a API e a aplicação web com `npm run dev`. A API escuta em `PORT` e a ap
 
 No primeiro arranque da API, o serviço cria o administrador da plataforma a partir de `HUB_ADMIN_EMAIL` e `HUB_ADMIN_PASSWORD` só quando não há utilizadores. Alterações posteriores a esses valores não repõem uma conta existente.
 
+## Uso avulso (sem integração)
+
+Para restaurante que vende por telefone ou WhatsApp e lança o pedido à mão, sem PDV:
+
+1. **Entre** com o e-mail e a senha do comércio. Se você é entregador, toque em "Sou entregador" e entre com o telefone cadastrado.
+2. **Cadastre os entregadores** em "Entregadores": nome, telefone e uma senha temporária para cada um. O entregador usa esse telefone para entrar e ver as entregas dele.
+3. **Confira a taxa padrão** em "Dados do comércio". Ela já vem preenchida em cada pedido novo, e pode ser ajustada pedido a pedido.
+4. **Lance o pedido** em "Novo pedido de entrega": nome, telefone e endereço do cliente, um ou mais itens (descrição, quantidade e preço unitário) e a taxa de entrega. O total é calculado automaticamente na tela — itens mais taxa — sem digitar o total à mão.
+5. **Despache**: na lista de pedidos, escolha um entregador disponível e toque em "Despachar". Use a busca por cliente/telefone e o filtro por status para achar um pedido, e os botões Anterior/Próxima para navegar.
+6. **Envie o link de rastreio ao cliente**: em cada pedido, "Link de rastreio do cliente" abre a página pública de acompanhamento. Copie esse link e mande para o cliente, por exemplo no WhatsApp. Ele vê o andamento (pronto, despachado, a caminho, entregue) sem precisar de login.
+7. **O entregador atualiza o andamento** na tela dele: "Saí para entregar" e depois "Confirmar entrega". O cliente acompanha pelo link, que atualiza sozinho.
+
 ## Regra do total do pedido
 
 O `total` de um pedido tem de ser igual à soma de `quantity * unitPrice` dos itens mais a `deliveryFee`, com tolerância de R$ 0,01. Um total diferente devolve HTTP 400. Isto vale para pedidos manuais e para pedidos recebidos pela integração.
