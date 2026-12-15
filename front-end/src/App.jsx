@@ -70,21 +70,50 @@ async function request(path, { token, ...options } = {}) {
 
 function Login({ onLogin, onError }) {
   const [entregador, setEntregador] = useState(false);
+  const [manual, setManual] = useState(false);
+  const [entrando, setEntrando] = useState('');
+  const entrar = async (path, payload) => {
+    const session = await request(path, { method: 'POST', body: JSON.stringify(payload) });
+    onLogin(session);
+  };
+  // Demonstração: um toque entra no comércio de exemplo, sem digitar nada.
+  const entrarDemo = async papel => {
+    setEntrando(papel);
+    try {
+      if (papel === 'lojista') {
+        await entrar('/auth/login', { email: 'demo@deliverylinkhub.local', password: 'demo12345678' });
+      } else {
+        await entrar('/courier/login', { phone: '(19) 98888-0001', password: 'demo12345678' });
+      }
+    } catch (error) {
+      onError(error.message);
+      setEntrando('');
+    }
+  };
   const submit = async event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     try {
-      const session = await request(entregador ? '/courier/login' : '/auth/login', {
-        method: 'POST',
-        body: JSON.stringify(entregador
-          ? { phone: form.get('phone'), password: form.get('password') }
-          : { email: form.get('email'), password: form.get('password') }),
-      });
-      onLogin(session);
+      await entrar(entregador ? '/courier/login' : '/auth/login', entregador
+        ? { phone: form.get('phone'), password: form.get('password') }
+        : { email: form.get('email'), password: form.get('password') });
     } catch (error) {
       onError(error.message);
     }
   };
+  if (!manual) {
+    return <main className="login-shell"><section className="panel form">
+      <p className="eyebrow">ENTREGAS DO SEU COMÉRCIO</p><h1>DeliveryLinkHub</h1>
+      <p className="muted">Teste agora com o comércio de demonstração: lance pedidos, despache o entregador e acompanhe pelo link de rastreio.</p>
+      <button type="button" disabled={Boolean(entrando)} onClick={() => entrarDemo('lojista')}>
+        {entrando === 'lojista' ? 'Entrando…' : 'Entrar como lojista'}
+      </button>
+      <button type="button" className="secondary" disabled={Boolean(entrando)} onClick={() => entrarDemo('entregador')}>
+        {entrando === 'entregador' ? 'Entrando…' : 'Entrar como entregador'}
+      </button>
+      <button type="button" className="link-button" onClick={() => setManual(true)}>Entrar com e-mail e senha</button>
+    </section></main>;
+  }
   return <main className="login-shell"><form className="panel form" onSubmit={submit}>
     <p className="eyebrow">ENTREGAS DO SEU COMÉRCIO</p><h1>DeliveryLinkHub</h1>
     <p className="muted">{entregador
@@ -98,6 +127,7 @@ function Login({ onLogin, onError }) {
     <button type="button" className="secondary" onClick={() => setEntregador(value => !value)}>
       {entregador ? 'Sou o comércio' : 'Sou entregador'}
     </button>
+    <button type="button" className="link-button" onClick={() => setManual(false)}>Voltar para a demonstração</button>
   </form></main>;
 }
 

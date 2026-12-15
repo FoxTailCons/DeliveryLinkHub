@@ -49,3 +49,4 @@ h3 { font-size: 1rem; margin: 4px 0 0; }
 .pagination { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 16px; color: #64766f; font-size: .9rem; }
 .items-list { margin: 8px 0; color: #40544d; font-size: .92rem; }
 @media (max-width: 760px) { .item-row, .filters { grid-template-columns: 1fr; } .item-subtotal { padding-bottom: 0; } }
+button.link-button { background: none; color: #64766f; text-decoration: underline; font-weight: 500; padding: 6px; }
